@@ -1,27 +1,25 @@
 # KikiAnalyticsKit
 
-- Work only inside this independent Git repository.
-- KikiAnalytics owns mechanisms; apps own product events and their meaning.
-- No product-specific events, UI surfaces, or Settings toggle.
-- No Kiki_mackit or KikiCommerceKit dependency; core has no third-party dependency.
-- Only KikiPostHog imports PostHog. Pin its exact reviewed release.
-- Privacy defaults in Docs/Design.md section 5 are locked, not host configuration.
-- No identify, arbitrary-string property factory, replay, surveys, GeoIP, or error capture.
-- SDK lifecycle events and default device properties stay enabled.
-- SDK identity must be the Kit's installation UUID, never hardware/account identity.
-- Keep installation, enablement and dedupe keys under the host's stable storagePrefix.
-- Tests must remain offline and must never call PostHogSDK.setup.
-- KikiAnalyticsTesting is for test targets; it imports XCTest.
+Product-neutral analytics for Kiki macOS apps. The Kit owns mechanisms; apps own product events.
+Privacy settings and the 31-key SDK allowlist live in `Sources/KikiPostHog/KikiPostHogTransport.swift`
+and are locked by `KikiPostHogTests` and `AnalyticsBoundaryTests`.
 
-Verification from the Git root:
+## Non-mechanized boundaries
+
+- Never add arbitrary-string property factories to `KikiAnalyticsValue`, `identify`, product events,
+  UI surfaces, a Settings toggle, or `.trackOnAppear`.
+- Keep `storagePrefix` stable once shipped.
+- **SDK upgrade hazard**: `@_spi(PostHogInternal) persistOptOut = false` is the sole SDK SPI;
+  re-audit it and the 31-key macOS allowlist in `PostHogEventFilter` on every `posthog-ios` bump.
+
+## Verification
+
+Run both Debug and Release tests (`-c release` exercises the non-`assertionFailure` reserved-key drop path):
 
 ```sh
-export CLANG_MODULE_CACHE_PATH=/private/tmp/kikianalytics-cache/clang
-export SWIFTPM_MODULECACHE_OVERRIDE=/private/tmp/kikianalytics-cache/swiftpm
-export CFFIXED_USER_HOME=/private/tmp/kikianalytics-home
-swift build
 swift test
-swift build -c release
 swift test -c release
-git diff --check
 ```
+
+In sandboxed environments where `~/.cache/clang` or `~/.swiftpm` is read-only, set
+`CLANG_MODULE_CACHE_PATH` and `SWIFTPM_CACHE_PATH` to a writable scratch directory.
